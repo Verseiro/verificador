@@ -1,0 +1,39 @@
+# Testa, monta o verificador num arquivo só e publica no GitHub Pages. Vive no repositório PÚBLICO do verificador.
+name: Publicar o verificador
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Testar
+        run: node --test verificador/testes.mjs
+      - name: Montar
+        run: |
+          mkdir -p _site
+          node verificador/montar.mjs _site/index.html
+          (cd _site && sha256sum index.html > sha256.txt)
+          { echo '### SHA-256 publicado'; echo; echo '```'; cat _site/sha256.txt; echo '```'; echo 'Tem de ser o da última linha `verificador_publicado` do registro do jogo.'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v5

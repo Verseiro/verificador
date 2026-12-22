@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Verificador dos sorteios</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --fundo: #0f121b; --painel: #171b27; --linha: #2a3042; --texto: #f3f5fb; --secundario: #9aa3b8;
+  --destaque: #ffd36b; --verde: #3ee08f; --vermelho: #ff5a6a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--fundo); color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+main, footer { max-width: 720px; margin: 0 auto; padding: 16px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--secundario); }
+h2 { margin: 0 0 12px; font-size: 1.2rem; line-height: 1.3; }
+h3 { margin: 0; font-size: 1rem; }
+p { margin: 0 0 8px; }
+a { color: var(--destaque); text-underline-offset: 3px; }
+.secundario { color: var(--secundario); }
+.topo { display: grid; gap: 12px; }
+
+#veredito { border: 1px solid var(--linha); border-top: 4px solid var(--cor, var(--secundario)); border-radius: 8px; padding: 16px; background: var(--painel); }
+#veredito strong { display: block; font-size: 2rem; line-height: 1.15; color: var(--cor, var(--texto)); margin-bottom: 8px; }
+#veredito p:last-child { margin-bottom: 0; }
+[data-estado="confere"] { --cor: var(--verde); }
+[data-estado="nao_confere"], [data-estado="falha"], [data-estado="sem_prova"] { --cor: var(--vermelho); }
+[data-estado="aguardando"], [data-estado="indefinido"], [data-estado="devida"], [data-estado="devolucao_devida"] { --cor: var(--destaque); }
+.atencao { color: var(--destaque); }
+[data-demonstracao] { --cor: var(--destaque); }
+
+ol, ul { list-style: none; margin: 0; padding: 0; }
+.passos > li { border-top: 1px solid var(--linha); padding: 14px 0; }
+.passos > li:last-child { border-bottom: 1px solid var(--linha); }
+.cabeca-passo { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.selo { flex: none; font-size: .875rem; font-weight: 600; color: var(--cor, var(--secundario)); }
+
+dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+dt { color: var(--secundario); font-size: .875rem; }
+dd { margin: 0; }
+.numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.numeros + p { margin-top: 14px; }
+.numeros dd { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+@media (min-width: 560px) { .numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+code { font: .875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--destaque); padding: 8px 0; }
+.lista > li { border-top: 1px solid var(--linha); padding: 10px 0; }
+.lista a { display: inline-block; padding: 4px 0; }
+
+form { display: grid; gap: 8px; }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pendencia { margin-top: 20px; }
+.pendencia .lista { margin-top: 8px; }
+.compra { font-weight: 600; color: var(--cor, var(--texto)); }
+input, button, textarea { font: inherit; min-height: 44px; border-radius: 8px; padding: 8px 12px; }
+input, textarea { width: 100%; min-width: 0; background: var(--painel); color: var(--texto); border: 1px solid #667089; }
+textarea { min-height: 88px; resize: vertical; word-break: break-all; }
+#origem { margin: 0; display: grid; gap: 16px; }
+#origem form { margin-bottom: 16px; }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.soltando main { outline: 2px dashed var(--destaque); outline-offset: -4px; }
+button { background: var(--destaque); color: #1a1608; border: 0; font-weight: 600; cursor: pointer; }
+button.discreto { background: transparent; color: var(--destaque); border: 1px solid #667089; }
+:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.retorno { color: var(--cor, var(--secundario)); margin: 0; }
+footer { color: var(--secundario); font-size: .875rem; padding-bottom: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo">
+    <h1>Verificador dos sorteios</h1>
+    <div id="veredito" data-estado="carregando" role="status" aria-busy="true" tabindex="-1"><strong>Carregando</strong><p id="andamento">Preparando a conferência.</p></div>
+    <p id="ancora-resultado" class="retorno" role="status" hidden></p>
+    <div id="recibo-resultado" class="retorno" role="status" hidden></div>
+    <p id="origem-atual" class="secundario" hidden></p>
+    <div class="botoes">
+      <button id="repetir" class="discreto" type="button" hidden>Baixar e conferir de novo</button>
+      <button id="baixar" class="discreto" type="button" hidden>Guardar o registro em arquivo</button>
+    </div>
+    <details id="origem">
+      <summary>Escolher o registro</summary>
+      <form id="form-servidor">
+        <label for="servidor">Endereço do servidor do jogo</label>
+        <div class="campo">
+          <input id="servidor" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" required>
+          <button type="submit">Ler</button>
+        </div>
+        <p id="retorno-servidor" class="retorno" role="status"></p>
+      </form>
+      <label for="arquivo">Ou um arquivo do registro (.json ou .jsonl). Também dá para soltar o arquivo nesta página.</label>
+      <input id="arquivo" type="file" accept=".json,.jsonl,.ndjson,application/json">
+    </details>
+    <noscript><p>Esta página faz as contas no seu navegador e precisa de JavaScript ligado.</p></noscript>
+  </div>
+
+  <section id="abertura" hidden aria-labelledby="titulo-abertura">
+    <h2 id="titulo-abertura"></h2>
+    <div id="corpo-abertura"></div>
+  </section>
+
+  <section id="registro" hidden aria-labelledby="titulo-registro">
+    <h2 id="titulo-registro">Registro inteiro</h2>
+    <div id="corpo-registro"></div>
+  </section>
+
+  <section id="ancoras-diarias" hidden aria-labelledby="titulo-ancoras-diarias">
+    <h2 id="titulo-ancoras-diarias">Âncoras diárias</h2>
+    <p class="secundario">Uma vez por dia a casa carimba o registro no Bitcoin. Depois de confirmado o carimbo, ninguém reescreve aquele passado sem aparecer aqui.</p>
+    <div id="corpo-ancoras-diarias"></div>
+  </section>
+
+  <section id="busca" hidden aria-labelledby="titulo-busca">
+    <h2 id="titulo-busca">Procurar uma abertura</h2>
+    <form id="form-busca">
+      <label for="numero">Número da linha da abertura no registro</label>
+      <div class="campo">
+        <input id="numero" name="abertura" inputmode="numeric" autocomplete="off" required>
+        <button type="submit">Conferir</button>
+      </div>
+      <p id="retorno-busca" class="retorno" role="status"></p>
+    </form>
+  </section>
+
+  <section id="recibo" hidden aria-labelledby="titulo-recibo">
+    <h2 id="titulo-recibo">Conferir seus recibos</h2>
+    <p class="secundario">O jogo entrega um recibo assinado antes de mostrar a carta. Se a casa apagar ou trocar a linha, o recibo mostra.</p>
+    <form id="form-recibo">
+      <label for="texto-recibo">Cole um recibo por linha, no formato seq:hash:assinatura:chave</label>
+      <p class="secundario">Nas compras com segredo, junte :segredo no fim. Com ele dá para saber se a casa deve a carta. Se você cancelou a compra, junte :c e a chave de cancelamento, e dá para saber se a casa deve o dinheiro. O segredo é conferido aqui no navegador e não é enviado a ninguém.</p>
+      <textarea id="texto-recibo" autocomplete="off" autocapitalize="off" spellcheck="false" required></textarea>
+      <button type="submit">Conferir recibos</button>
+      <p id="retorno-recibo" class="retorno" role="status"></p>
+    </form>
+    <ul id="lista-recibos" class="lista"></ul>
+  </section>
+
+  <section id="resgate" aria-labelledby="titulo-resgate">
+    <h2 id="titulo-resgate">Resgate</h2>
+    <p class="secundario">Cole o texto de resgate que o jogo exportou. Esta página confere a assinatura da casa e refaz a carta sem depender do servidor. Se você cancelou, ela diz quanto a casa tem de devolver. Se houver um registro aberto aqui, ele também é consultado.</p>
+    <form id="form-resgate">
+      <label for="texto-resgate">Texto de resgate</label>
+      <p class="secundario">Ele tem o segredo das suas compras. A conta é feita aqui no navegador, e nada é enviado a ninguém.</p>
+      <textarea id="texto-resgate" autocomplete="off" autocapitalize="off" spellcheck="false" required></textarea>
+      <label for="semente-resgate">Semente da casa, se você tiver (64 caracteres)</label>
+      <input id="semente-resgate" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="submit">Refazer as compras</button>
+      <p id="retorno-resgate" class="retorno" role="status"></p>
+    </form>
+    <div id="avisos-resgate"></div>
+    <ul id="lista-resgate" class="lista"></ul>
+  </section>
+
+  <section id="ancora" hidden aria-labelledby="titulo-ancora">
+    <h2 id="titulo-ancora">Conferir uma âncora</h2>
+    <p class="secundario">Âncora é o hash de uma linha, guardado fora deste site. Ela mostra se alguém cortou o fim do registro ou reescreveu o passado. Sem ela, esta página só garante que o registro é coerente com ele mesmo.</p>
+    <form id="form-ancora">
+      <label for="texto-ancora">Cole no formato seq:hash</label>
+      <div class="campo">
+        <input id="texto-ancora" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button type="submit">Comparar</button>
+      </div>
+      <p id="retorno-ancora" class="retorno" role="status"></p>
+    </form>
+    <dl><div><dt>Âncora de agora, para você guardar</dt><dd><code id="cabeca"></code></dd></div></dl>
+  </section>
+</main>
+<footer>Não afiliado às editoras.</footer>
+<script type="module" src="./pagina.js"></script>
+</body>
+</html>
